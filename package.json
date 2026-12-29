@@ -1,0 +1,21 @@
+{
+  "name": "kaikai-headquarters",
+  "version": "1.0.0",
+  "description": "凯凯集团 · 公开 3D 总部与个人 AI 工作区",
+  "scripts": {
+    "build": "node build.cjs",
+    "start": "node serve.cjs",
+    "test": "npm run build && node tests/site.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@heyputer/puter.js": "2.6.5",
+    "esbuild": "^0.28.2",
+    "lucide": "^1.96.0",
+    "playwright-core": "^1.66.1",
+    "three": "^0.175.0"
+  },
+  "private": true
+}

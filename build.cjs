@@ -1,0 +1,11 @@
+const fs=require('node:fs')
+const {buildSync}=require('esbuild')
+fs.mkdirSync('docs',{recursive:true})
+const manifest=JSON.parse(fs.readFileSync('docs/company.json'))
+if(Object.keys(manifest.roles).length!==9)throw Error('Expected nine role mappings')
+buildSync({entryPoints:['src/main.js'],bundle:true,format:'esm',minify:true,target:'es2022',loader:{'.webp':'dataurl'},outfile:'docs/app.js',legalComments:'inline'})
+fs.copyFileSync('src/style.css','docs/site.css')
+fs.copyFileSync('node_modules/@heyputer/puter.js/dist/puter.cjs','docs/puter-2.6.5.js')
+fs.writeFileSync('docs/.nojekyll','')
+fs.writeFileSync('docs/licenses.txt',['three','lucide'].map(n=>fs.readFileSync('node_modules/'+n+'/LICENSE','utf8')).join('\n')+'\nPuter.js 2.6.5 · Copyright Puter Technologies Inc. · https://github.com/HeyPuter/puter\n'+fs.readFileSync('Apache-2.0.txt','utf8'))
+
