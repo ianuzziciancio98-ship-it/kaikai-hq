@@ -6,23 +6,27 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
 const esc=s=>String(s??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t]))
 const btn=(a,t,c='',tip='')=>`<button type="button" data-a="${esc(a)}" class="${c}" ${tip?'aria-label="'+esc(tip)+'" title="'+esc(tip)+'"':''}>${t}</button>`
 import * as cloud from './cloud.js'
+import {displayName,alternatives} from './models.js'
 import {askDevice} from './device.js'
 import defaults from '../docs/company.json'
 const key='kaikai:pages:personal:1',modelKey=key+':models'
 let org=defaults,overrides={},configOK=false
 try{
- const r=await fetch('./company.json',{cache:'no-cache',signal:AbortSignal.timeout(6500)})
+ const r=await fetch('./company.json?v=3',{cache:'no-cache',signal:AbortSignal.timeout(6500)})
  const obj=await r.json()
  if(staff.every(p=>cloud.validId(obj.roles[p.id].model))){org=obj;configOK=true}
 }catch{}
-try{overrides=JSON.parse(localStorage.getItem(modelKey))||{}}catch{}
+try{
+ const saved=JSON.parse(localStorage.getItem(modelKey))
+ for(const {id} of staff)if(cloud.validId(saved?.[id])&&saved[id]!==org.roles[id].model)overrides[id]=saved[id]
+}catch{}
 const safeTitle=s=>typeof s==='string'&&/^[\w\s·\u4e00-\u9fff]{1,16}$/.test(s)
 const name=safeTitle(org.name)?org.name:defaults.name
 const subtitle=safeTitle(org.subtitle)?org.subtitle:defaults.subtitle
 document.title=name+' · '+subtitle
 for(const p of staff)if(safeTitle(org.roles[p.id].title))p.role=org.roles[p.id].title
 const pickModel=id=>cloud.validId(overrides[id])?overrides[id]:org.roles[id].model
-const modelSummary=id=>cloud.shortName(pickModel(id))+(id==='workbuddy'?' · 代岗':'')
+const modelSummary=id=>displayName(pickModel(id))+(id==='workbuddy'?' · 代岗':'')+(pickModel(id).startsWith('openrouter:')?' · OpenRouter':'')
 let connecting=false,sessionReady=false
 function connected(){return sessionReady&&cloud.signedIn()}
 
@@ -202,7 +206,7 @@ function renderPage(y=0){
  }else if(page==='person'){
   const p=byId(x),a=list().filter(t=>t.ids.includes(x))
   html=group(row(avatar(x,74)+'<div><h2>'+p.name+'</h2><div class="meta">'+p.role+' · '+floornames[p.floor]+'</div></div>','bio')+note(p.character+'。')+row(action('new:'+p.id,'交办任务','Plus','primary grow')+action('locate:'+p.floor,'查看工位','MapPin','secondary grow')))
-   +heading('职责与汇报')+group('<b>'+p.skills+'</b>'+note(p.prompt)+sub('直属上级　董事长')+sub('云端预设　'+esc(pickModel(p.id)))+(p.id==='workbuddy'?note('运营岗位由上方模型代岗，未连接 WorkBuddy 客户端。'):p.id==='muse'?note('Muse 在这里按 Meta Muse 创意岗位预设，可在模型连接中更换。'):'')+shortcut('settings','模型连接','Sparkles'))
+   +heading('职责与汇报')+group('<b>'+p.skills+'</b>'+note(p.prompt)+sub('直属上级　董事长')+sub('云端模型　'+esc(modelSummary(p.id)))+sub(esc(pickModel(p.id)))+(p.id==='workbuddy'?note('运营岗位由上方模型代岗，未连接 WorkBuddy 客户端。'):p.id==='muse'?note('Muse 在这里按 Meta Muse 创意岗位预设，可在模型连接中更换。'):'')+shortcut('settings','模型连接','Sparkles'))
    +heading('参与任务 · '+a.length)+taskrows(a)
    +heading('近期汇报')+group(logs().filter(l=>l.id===x).slice(0,5).map(l=>feedrow(l,true)).join('')||empty('暂无个人汇报'))
  }else if(page=='tasks'||page=='review'){
@@ -495,33 +499,58 @@ window.addEventListener('beforeunload',e=>{if(abort.size){e.preventDefault();e.r
 for(const t of tasks)if(t.running){t.running='';t.error='上次会话意外中断，已保留收到的汇报。'}
 
 
+function modelOptions(){
+ return new Set([...Object.values(org.roles).map(r=>r.model),...Object.values(alternatives).flat(),...cloud.available])
+}
 function modelPage(){
  const good=connected()
- const opts=[...new Set([...Object.values(org.roles).map(r=>r.model),...cloud.available])]
+ const opts=[...modelOptions()]
  return group('<div class="spread">'+row(icon('Cloud',21)+'<h3>个人 Puter 账号</h3>')+'<span class="chip '+(good?'done':'')+'">'+(good?'已连接':'未连接')+'</span></div>'+
  note('云端模式使用你的个人账号，只有确认下达后才会发送任务。费用或额度由登录者承担。请勿提交敏感信息。')+
  action(good?'unlinkai':'linkai',connecting?'正在连接…':good?'断开此设备上的连接':'连接 Puter','Power',good?'secondary wide':'primary wide'))+
  heading('岗位与云端模型',action('reloadcatalog','核对目录','RefreshCw','secondary compact'))+
- sub('点「核对目录」获取 Puter 最新机型。调整只影响这台设备的新请求。模型是否可调用取决于个人账号。')+
+ sub('核对 Puter 目录后可搜索型号。本机自选仅影响这台设备的新请求，恢复预设后跟随站点升级。实际权限与费用以个人账号为准。')+
+ action('resetmodels','恢复站点预设','RotateCcw','secondary wide')+
  '<datalist id="knownModels">'+opts.map(m=>'<option value="'+esc(m)+'"></option>').join('')+'</datalist>'+
  group(staff.map(p=>{
-  const id=pickModel(p.id),exists=cloud.available.has(id)
-  return '<div class="modelslot"><label class="row" for="slot-'+p.id+'">'+avatar(p.id,28)+p.name+'<small>'+p.role+'</small><span class="chip '+(exists?'done':cloud.available.size?'error':'')+'">'+(exists?'在目录中':cloud.available.size?'目录未找到':'预设')+'</span></label><input type="text" autocomplete="off" spellcheck="false" id="slot-'+p.id+'" data-slot="'+p.id+'" list="knownModels" value="'+esc(id)+'"></div>'
- }).join('')+note('WorkBuddy 是运营岗位，预设由 Qwen 代岗。Muse 暂按 Meta Muse 配置。这里只填模型标识，不填 API 密钥。')+action('resetmodels','恢复站点预设','RotateCcw','secondary wide'))+
+  const choices=(alternatives[p.id]||[]).map(m=>'<button type="button" data-choice="'+esc(m)+'">'+esc(displayName(m))+'</button>').join('')
+  return '<div class="modelslot"><label class="row" for="slot-'+p.id+'">'+avatar(p.id,28)+p.name+'<small>'+p.role+'</small><span class="chip"></span></label>'+
+   '<div class="modelname" aria-live="polite"><strong></strong><small></small></div>'+
+   '<input type="text" autocomplete="off" spellcheck="false" id="slot-'+p.id+'" data-slot="'+p.id+'" list="knownModels" value="'+esc(pickModel(p.id))+'">'+
+   (choices?'<div class="modelchoices" role="group" aria-label="'+esc(p.name)+' 快捷选择">'+choices+'</div>':'')+'</div>'
+ }).join('')+note('WorkBuddy 是运营岗位，预设由 Qwen 代岗。Muse 暂按 Meta Muse 配置。这里只填模型标识，不填 API 密钥。'))+
  heading('不登录也能用')+group(note('「下达任务」中可选本机千问。首次下载约 550 MB 模型与组件，使用当前设备推理，建议在电脑上使用。也可以只建任务、手动汇报。')+action('new','下达任务','Plus','primary wide'))
 }
 function bindModels(){
- for(const field of $$('[data-slot]'))field.onchange=()=>{
-  const id=field.dataset.slot,v=field.value.trim()
-  if(!cloud.validId(v)||!(cloud.available.has(v)||Object.values(org.roles).some(r=>r.model===v))){
-   field.value=pickModel(id)
-   return toast('请先核对目录，选择有效的模型标识。')
+ const opts=modelOptions()
+ for(const field of $$('[data-slot]')){
+  const id=field.dataset.slot,slot=field.closest('.modelslot'),choices=slot.querySelectorAll('[data-choice]')
+  function showChoice(){
+   const v=pickModel(id),known=cloud.available.has(v),badge=slot.querySelector('.chip')
+   field.value=v
+   badge.textContent=known?'在目录中':cloud.available.size?'目录未找到':'待核对'
+   badge.className='chip '+(known?'done':cloud.available.size?'error':'')
+   slot.querySelector('.modelname strong').textContent=displayName(v)
+   slot.querySelector('.modelname small').textContent=overrides[id]?'本机自选':'站点预设'
+   for(const b of choices){
+    b.setAttribute('aria-pressed',String(b.dataset.choice===v))
+    b.disabled=!!cloud.available.size&&!cloud.available.has(b.dataset.choice)
+   }
   }
-  overrides[id]=v
-  try{localStorage.setItem(modelKey,JSON.stringify(overrides));toast('已更新本机模型选择')}catch{toast('已更新本页，浏览器未允许永久保存。')}
-  const badge=field.previousElementSibling.querySelector('.chip')
-  badge.textContent=cloud.available.has(v)?'在目录中':'预设'
-  badge.className='chip '+(cloud.available.has(v)?'done':'')
+  function select(v){
+   if(abort.size||connecting){showChoice();return toast('请在当前操作完成后调整型号。')}
+   if(!cloud.validId(v)||!opts.has(v)||(cloud.available.size&&!cloud.available.has(v))){
+    showChoice()
+    return toast('请先核对目录，选择有效的模型标识。')
+   }
+   if(v===org.roles[id].model)delete overrides[id]
+   else overrides[id]=v
+   try{localStorage.setItem(modelKey,JSON.stringify(overrides));toast('已更新本机模型选择')}catch{toast('已更新本页，浏览器未允许永久保存。')}
+   showChoice()
+  }
+  field.onchange=()=>select(field.value.trim())
+  for(const b of choices)b.onclick=()=>select(b.dataset.choice)
+  showChoice()
  }
 }
 async function modelAction(a,trigger){

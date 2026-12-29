@@ -81,6 +81,12 @@ nav{overflow:auto;scrollbar-width:thin}.navitem{flex-shrink:0}
 .modelslot label{display:flex;gap:8px;font-size:13px;margin:0 0 6px}.modelslot .chip{margin-left:auto;font-weight:400;font-size:11px}
 .modelslot+.modelslot{margin-top:14px}
 .modelslot input{padding:9px 10px;font:12px/1.5 Consolas,monospace;background:#f8fbff}
+.modelname,.modelchoices{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.modelname{justify-content:space-between;font-size:13px;color:#1a55ba;overflow-wrap:anywhere;margin:6px 0}
+.modelname small{font-size:11px;color:#526985}
+.modelchoices button{font-size:12px;color:#34557c;background:#f2f6fc;border:1px solid #d7e3f4;border-radius:9px;padding:7px 9px;min-height:34px;margin-top:6px}
+.modelchoices button[aria-pressed=true]{background:#e9f1ff;border-color:#4886f4;color:#174dab;font-weight:600}
+.modelslot label{flex-wrap:wrap}
 .modelpair{display:flex;gap:8px;align-items:center;justify-content:space-between;color:#5c7290;font-size:12px;padding:6px 4px;overflow-wrap:anywhere}
 .modelpair span{text-align:right}.modelpair b{flex-shrink:0;color:#324e71}
 .topstat{min-height:33px}

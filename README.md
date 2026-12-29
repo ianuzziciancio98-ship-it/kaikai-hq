@@ -16,6 +16,24 @@
 
 多岗协作保留独立意见，由第二人复核、第一人汇总。全选九岗完整执行为 11 次请求，首轮最多三路并行。出错时保留已完成的记录，停止操作不保证撤销已发出的请求或费用。重新解答会重跑整轮。程序不会自动降级至小模型或更换供应商。
 
+## 云端预设
+
+2026 年 12 月 29 日按 [Puter 目录](https://api.puter.com/puterai/chat/models) 核对。下单前能看到各岗位选用的型号。完整路由保存在 [company.json](docs/company.json)，其中豆包、Muse、DeepSeek 和备选 Kimi K3.2 Flash 通过 OpenRouter 转接。目录上架不保证个人账号有调用权限。
+
+| 岗位 | 站点预设与厂商说明 | 选择依据或备选 |
+|---|---|---|
+| Codex | [GPT-6.3 Astra](https://developers.openai.com/codex/models/) | 编程与复杂工程任务 |
+| Claude | [Claude Opus 5.6](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) | 可快捷切换 Claude Fable 5.2 |
+| Gemini | [Gemini 4 Carbon](https://ai.google.dev/gemini-api/docs/models) | 推理与策划 |
+| DeepSeek | [DeepSeek V4.1 Flash 1214](https://api-docs.deepseek.com/quick_start/pricing/) | 指定 1214 版本 |
+| 豆包 | [Seed 2.1 Turbo](https://docs.volcengine.com/docs/ark/model-release-announcement?lang=zh) | 核对时 Puter 未列出 Seed 2.2 Turbo |
+| Muse | [Meta Muse Wonder](https://ai.meta.com/tools/muse/) | 创意方案与文案 |
+| WorkBuddy | [Qwen4-Max](https://www.alibabacloud.com/help/en/model-studio/qwen4-max) | 千问代岗 |
+| Kimi | [Kimi K3.1 Pro](https://platform.kimi.com/docs/guide/kimi-k3-2-flash-quickstart) | 深度审查优先，可快捷切换更新的 K3.2 Flash |
+| Mini Max Code | [MiniMax M4](https://platform.minimax.io/docs/guides/text-generation) | 测试方案与复核 |
+
+在「模型连接」中点「核对目录」可查询当前型号。输入框只接受模型标识。手动选择会标为「本机自选」，点击「恢复站点预设」可清除本机的全部型号选择。更新只影响后续调用，已保存的汇报保留当时的来源。修改站点预设后刷新即可生效。若要新增显示名称或快捷按钮，可编辑 [src/models.js](src/models.js) 并重新构建。
+
 ## 怎样修改
 
 1. 直接在 GitHub 编辑 [docs/company.json](docs/company.json)，提交至 main。可以改页眉名称、短标题、九个岗位的 title 与默认 model。只填写 [Puter 公共模型目录](https://api.puter.com/puterai/chat/models) 里的完整模型标识。保留九个岗位键名。**所有文件均公开，严禁写入密钥、私人记录、账号令牌。**
