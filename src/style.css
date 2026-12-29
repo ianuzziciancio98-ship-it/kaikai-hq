@@ -88,3 +88,10 @@ nav{overflow:auto;scrollbar-width:thin}.navitem{flex-shrink:0}
 #liveStep{font-size:13px}
 #cost .notice{margin-top:12px}
 @media(max-width:690px){.profile b{font-size:11px}.navitem.settings{font-weight:600}}
+.shareBtn{height:36px;font-size:13px;color:#496585;padding:0 6px;gap:6px}
+.shareBtn:hover{background:#edf4ff;color:var(--blue)}
+.shareCard{text-align:center;display:grid;gap:13px;justify-items:center;padding:8px 0}
+.shareCard input{font-size:13px;width:100%;text-align:center;color:#3a628f}
+.shareCard img{width:min(238px,65vw);height:auto;max-width:100%;image-rendering:pixelated}
+@media(max-width:1050px){.shareBtn span{display:none}.shareBtn{width:32px;padding:0}}
+@media(max-width:375px){header>.notify{display:none}}

@@ -28,7 +28,7 @@ function runQwen(){
     try {
       if (!model) await load()
       reason = '本机推理失败，请在内存充足的桌面浏览器重试，或手动选择其他方式。'
-      const messages = [{role:'system',content:'你是一名实用的中文助理。简明准确地回答，不虚构已经完成的工作。不确定时说明缺少的信息。'},{role:'user',content:e.data}]
+      const messages = [{role:'system',content:'You are Qwen, created by Alibaba Cloud. You are a helpful assistant. 请以'+e.data.role+'的视角，直接用简体中文给出答案。'},{role:'user',content:e.data.prompt}]
       const input = tokenizer.apply_chat_template(messages,{tokenize:false,add_generation_prompt:true})
       const tensors = tokenizer(input,{add_special_tokens:false})
       const length = tensors.input_ids.dims.at(-1)
@@ -58,7 +58,7 @@ function createWorker(){
   const src = URL.createObjectURL(new Blob(['('+runQwen.toString()+')()'],{type:'text/javascript'}))
   try { return new Worker(src,{type:'module'}) } finally { URL.revokeObjectURL(src) }
 }
-export async function askDevice(prompt, signal, onProgress){
+export async function askDevice(prompt, signal, onProgress, role='助理'){
   if (busy) throw Error('本机模型正忙，请在当前答复结束后再试。')
   if (signal?.aborted) throw new DOMException('已停止','AbortError')
   if (!globalThis.isSecureContext || !globalThis.Worker || !globalThis.WebAssembly) throw Error('需要支持 WebAssembly 的新版浏览器和 HTTPS 页面。')
@@ -85,7 +85,7 @@ export async function askDevice(prompt, signal, onProgress){
       else finish(data.error ? Error(data.error) : null, data.text, data.reset)
     }
     instance.onerror = instance.onmessageerror = () => finish(Error('本机推理进程中断，请检查内存和浏览器兼容性。'),null,true)
-    instance.postMessage(prompt)
+    instance.postMessage({prompt,role})
   })
 }
 

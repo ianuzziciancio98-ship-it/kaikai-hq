@@ -1,5 +1,5 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
-const types={'.html':'text/html','.js':'application/javascript','.json':'application/json','.css':'text/css','.txt':'text/plain'}
+const types={'.html':'text/html','.js':'application/javascript','.json':'application/json','.css':'text/css','.txt':'text/plain','.png':'image/png'}
 function serve(port=4173){
  const server=http.createServer((req,res)=>{
   const file=req.url.split('?')[0].split('/').at(-1)||'index.html'

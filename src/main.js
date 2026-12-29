@@ -9,11 +9,11 @@ import * as cloud from './cloud.js'
 import {askDevice} from './device.js'
 import defaults from '../docs/company.json'
 const key='kaikai:pages:personal:1',modelKey=key+':models'
-let org=defaults,overrides={}
+let org=defaults,overrides={},configOK=false
 try{
  const r=await fetch('./company.json',{cache:'no-cache',signal:AbortSignal.timeout(6500)})
  const obj=await r.json()
- if(staff.every(p=>cloud.validId(obj.roles[p.id].model)))org=obj
+ if(staff.every(p=>cloud.validId(obj.roles[p.id].model))){org=obj;configOK=true}
 }catch{}
 try{overrides=JSON.parse(localStorage.getItem(modelKey))||{}}catch{}
 const safeTitle=s=>typeof s==='string'&&/^[\w\s·\u4e00-\u9fff]{1,16}$/.test(s)
@@ -66,7 +66,7 @@ function city(){
 $('#app').innerHTML=`<header>
 ${btn('home',logo+name,'brand')}<i class="line"></i><span class="console">${subtitle}</span>
 <div class="grow"></div><button id="connect" data-a="settings" class="topstat"></button><span class="topdate row">${icon('CalendarDays',16)}<span id="today"></span></span>
-${btn('review',icon('Bell',21),'square notify','待我审批')}<i class="line"></i>
+${btn('share','<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg><span>分享</span>','shareBtn','分享总部')}${btn('review',icon('Bell',21),'square notify','待我审批')}<i class="line"></i>
 ${btn('owner',avatar('boss',40)+'<span><b>我的工作区</b><small>'+icon('Crown',13,2.2)+'仅本设备</small></span>'+icon('ChevronDown',15),'profile')}</header>
 <nav aria-label="集团导航"></nav><main id="workspace">${city()}<div class="gridlines"></div>
 <div id="viewer"><div id="stage"><div class="loading"><div class="spinner"></div>正在搭建凯凯集团总部…</div></div>
@@ -140,7 +140,7 @@ function boot(){
 }
 setTimeout(boot,20)
 
-const headings={query:'本地进度查询',team:'智能团队',tasks:'任务中心',reports:'工作汇报',review:'待我审批',org:'组织架构',owner:'我的工作区',settings:'模型连接',help:'使用帮助',new:'下达任务',person:'岗位档案',task:'任务详情',revise:'退回修改',submit:'提交汇报',answer:'协同解答',follow:'继续追问',remove:'删除任务'}
+const headings={share:'分享总部',query:'本地进度查询',team:'智能团队',tasks:'任务中心',reports:'工作汇报',review:'待我审批',org:'组织架构',owner:'我的工作区',settings:'模型连接',help:'使用帮助',new:'下达任务',person:'岗位档案',task:'任务详情',revise:'退回修改',submit:'提交汇报',answer:'协同解答',follow:'继续追问',remove:'删除任务'}
 const heading=(t,action='')=>'<div class="spread subhead"><h3>'+t+'</h3>'+action+'</div>'
 const note=(t,c='')=>'<div class="note '+c+'">'+t+'</div>'
 const notice=(t)=>'<div class="notice row">'+icon('Info',17)+'<div>'+t+'</div></div>'
@@ -189,7 +189,9 @@ function renderPage(y=0){
  $('#overlay').hidden=false
  const panel=$('#panel')
  let html=''
- if(page==='query'){
+ if(page==='share'){
+  html=group('<div class="shareCard"><h2>扫码参观'+esc(name)+'</h2><img width="238" height="238" src="./visit.png" alt="总部公开访问二维码"><input id="visitLink" aria-label="参观地址" readonly value="https://ianuzziciancio98-ship-it.github.io/kaikai-hq/">'+action('copylink','复制公开链接','Copy','primary wide')+'</div>')+notice('只分享办公楼和示例。其他人看不到你在本设备上的任务、汇报和模型授权。')
+ }else if(page==='query'){
   html='<label for="query">查成员、任务或状态</label><input id="query" type="search" placeholder="例如，Codex 在忙什么？"><div class="participants">'+['整体进度','哪些待审批','哪些卡住了','已完成'].map((v,i)=>btn('quickquery:'+i,v,'chip blue')).join('')+'</div>'+sub('按岗位、状态和关键词检索本机记录，不调用模型。')+'<div id="matches" aria-live="polite"></div>'
  }else if(page==='team'||page==='org'){
   html=page=='org'?group(btn('owner',avatar('boss',49)+'<span><b>董事长 · 体验角色</b>'+sub('最高权限 · 直接接收九个岗位的汇报')+'</span>'+icon('Crown',23),'chief')+note('你负责定目标、批结果和要求重做。各中心共享任务，每项任务由第一位入选的成员牵头，其余成员独立提出意见。')):`<div class="row overview">${icon('UsersRound',22)}<span><b>9 个 AI 岗位</b>${sub('分属 3 个中心 · 点击头像查看职责与模型')}</span></div>`
@@ -376,13 +378,15 @@ async function solve(t){
   if(prompt.length>48000)throw Error('上下文超出控制台容量，已保留原始汇报。请拆分问题后另建任务。')
   let data
   if(t.mode==='device'){
-   const text=await askDevice(prompt,control.signal,s=>{
+   // The compact model works best with one direct request and no empty report headings.
+   const direct=[prior?'已有答复：'+prior:'',t.q,...(t.changes||[]),...(t.followups||[])].filter(Boolean).join('\n')
+   const text=await askDevice(direct,control.signal,s=>{
     if(!control.signal.aborted&&t.running){
      t.running=s
      const run=$('#liveStep')
      if(run&&drawer?.x===t.id)run.textContent=s
     }
-   })
+   },p.role)
    data={answer:text,source:'本机 Qwen2.5-0.5B-Instruct · 轻量代岗'}
   }else{
    try{data=await cloud.chat(t.models[id],prompt,control.signal)}
@@ -441,6 +445,11 @@ document.addEventListener('click',async e=>{
  if(a==='linkai'||a==='unlinkai'||a==='reloadcatalog'||a==='resetmodels')return modelAction(a,trigger)
  if(a=='demo'){demo=!demo;save();renderPage();return toast(demo?'已显示演示任务':'已隐藏演示任务')}
  if(a=='export')return exportDocs(t?[t]:list())
+ if(a=='copylink'){
+  const field=$('#visitLink')
+  try{await navigator.clipboard.writeText(field.value);toast('已复制公开链接')}catch{field.focus();field.select();toast('已选中链接，请手动复制。')}
+  return
+ }
  if(a=='copy'){
   try{await navigator.clipboard.writeText(taskText(t));toast('已复制任务和全部汇报')}catch{toast('浏览器未允许复制，可导出记录。')}return
  }
@@ -524,6 +533,7 @@ async function modelAction(a,trigger){
   if(a==='resetmodels'){overrides={};try{localStorage.removeItem(modelKey)}catch{};toast('已恢复模型预设。')}
   if(a==='unlinkai'){cloud.signOut();sessionReady=false;toast('已断开此设备连接')}
   if(a==='linkai'||a==='reloadcatalog'){
+   if(!configOK)throw Error('站点配置未通过验证，请刷新或检查 company.json。云端请求已暂停。')
    if(a==='linkai'){trigger.textContent='请完成 Puter 授权…';await cloud.login()}
    trigger.textContent='正在核对目录…'
    try{await cloud.catalog()}catch{throw Error('无法读取 Puter 模型目录，请检查网络后重试。')}
@@ -538,3 +548,4 @@ async function modelAction(a,trigger){
   else if($('#prompt'))updatePicker()
  }
 }
+
